@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FDE Interview Prep Log — Enterprise Voice AI Agent</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-inner: #0b1220;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --good: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 2rem 1rem 4rem;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1.25rem;
+      margin-bottom: 2rem;
+    }
+    h1 {
+      margin: 0 0 0.4rem;
+      font-size: 1.9rem;
+      color: #f8fafc;
+    }
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.98rem;
+    }
+    .day-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+    }
+    .day-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.9rem;
+      margin-bottom: 1.25rem;
+    }
+    .day-title {
+      margin: 0;
+      font-size: 1.35rem;
+      color: var(--accent);
+    }
+    .day-meta {
+      display: flex;
+      gap: 0.6rem;
+      align-items: center;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.65rem;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.82rem;
+      border: 1px solid transparent;
+    }
+    .badge-score-mid {
+      background: rgba(245, 158, 11, 0.15);
+      color: #fbbf24;
+      border-color: rgba(245, 158, 11, 0.4);
+    }
+    .badge-score-low {
+      background: rgba(239, 68, 68, 0.15);
+      color: #f87171;
+      border-color: rgba(239, 68, 68, 0.4);
+    }
+    .badge-score-high {
+      background: rgba(34, 197, 94, 0.15);
+      color: #4ade80;
+      border-color: rgba(34, 197, 94, 0.4);
+    }
+    .qa-item {
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.15rem 1.25rem;
+      margin-bottom: 1.1rem;
+    }
+    .qa-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+      margin-bottom: 0.75rem;
+    }
+    .question {
+      margin: 0;
+      font-weight: 600;
+      color: #f8fafc;
+      font-size: 1.02rem;
+    }
+    .label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin: 0.75rem 0 0.25rem;
+      font-weight: 700;
+    }
+    .answer-box {
+      background: rgba(148, 163, 184, 0.08);
+      border-left: 3px solid var(--accent);
+      padding: 0.65rem 0.9rem;
+      border-radius: 6px;
+      white-space: pre-wrap;
+      font-size: 0.94rem;
+    }
+    .notes ul {
+      margin: 0.35rem 0 0;
+      padding-left: 1.25rem;
+    }
+    .notes li {
+      margin-bottom: 0.35rem;
+      font-size: 0.94rem;
+    }
+    .good { color: #86efac; }
+    .fix { color: #fca5a5; }
+    .fde { color: #7dd3fc; }
+    code {
+      background: rgba(148, 163, 184, 0.16);
+      padding: 0.1rem 0.35rem;
+      border-radius: 4px;
+      font-size: 0.88em;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>FDE Interview Prep Log</h1>
+      <p class="subtitle">Daily pre-implementation technical grilling for the 15-Day Enterprise Voice AI Agent project.</p>
+    </header>
+
+    <!-- DAY 1 -->
+    <section class="day-card" id="day-1">
+      <div class="day-header">
+        <h2 class="day-title">Day 1 — Python, FastAPI, and Gemini Foundations</h2>
+        <div class="day-meta">
+          <span>2026-12-22</span>
+          <span class="badge badge-score-mid">Overall: 2.3 / 5.0</span>
+        </div>
+      </div>
+
+      <article class="qa-item">
+        <div class="qa-top">
+          <p class="question">Q1. Tokens vs. Embeddings &amp; Context Window: Why can't we paste a 2,000-page manual into every prompt, and how do tokens differ from embeddings?</p>
+          <span class="badge badge-score-mid">2.5 / 5</span>
+        </div>
+        <div class="label">Your Answer</div>
+        <div class="answer-box">There are few disadvantages of pasting whole prompt in one go:
+- Lots of processing creating logits and then probability by the model
+- Every time you pass context it converts into token which later does use one of the algorithm e.g sigmoid or softmax to generate probabilities. More you pass more it would take time to generate probabilities and does the answer
+- It also confuses the model and can loose faithfulness in planning and return the output
+- Tokens are what model would split your input text
+- Embeddings is what model is trained on called parameters. at the end tokens and embeddings is what used in combination to derive the probability.</div>
+        <div class="label">Interviewer Notes</div>
+        <div class="notes">
+          <ul>
+            <li><strong class="good">Strengths:</strong> Correctly identified latency overhead, attention dilution / faithfulness loss on huge prompts, and that tokens are sub-word chunks split from input text.</li>
+            <li><strong class="fix">Must-Fix Gaps:</strong> <strong>Embeddings are NOT model parameters/weights.</strong> Embeddings are dense numerical vectors (e.g., 768–1536 floats) representing the semantic meaning of a token or text chunk in vector space. Parameters/weights are the learned matrices inside the neural network. Also, next-token prediction over the vocabulary uses <strong>softmax</strong> (sums to 1), not sigmoid.</li>
+            <li><strong class="fde">FDE Framing:</strong> Always highlight <strong>unit economics (cost per input token)</strong> alongside latency (prefill time scales with input length) and accuracy ("lost-in-the-middle"). That is why RAG retrieves only the relevant chunks.</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="qa-item">
+        <div class="qa-top">
+          <p class="question">Q2. Logits, Softmax &amp; Temperature: How do they control next-token selection, what temperature fits an industrial safety assistant, and why isn't temperature=0 a silver bullet?</p>
+          <span class="badge badge-score-low">2.0 / 5</span>
+        </div>
+        <div class="label">Your Answer</div>
+        <div class="answer-box">Logits: are what model outputs.
+Softmax is what used to transform logits into probabilities.
+Temperature: is to provide which to pick. If high temperature is used it increase the gap between probabilities and always pick with top. Kind of more strict rules e.g in case of medical or life critical. Low temperature is when we want model to be creative and give more options and reduce gap between probabilities.</div>
+        <div class="label">Interviewer Notes</div>
+        <div class="notes">
+          <ul>
+            <li><strong class="good">Strengths:</strong> Accurately defined logits (raw unnormalized scores) and softmax (converts logits into a probability distribution).</li>
+            <li><strong class="fix">Must-Fix Gap (Critical Inversion):</strong> <strong>High and low temperature were flipped!</strong> Softmax divides logits by <code>T</code> (<code>exp(z_i / T)</code>). <strong>Low temperature (0.0–0.2)</strong> widens the gap and makes sampling strict/focused (use this for industrial/medical/RAG). <strong>High temperature (0.8–1.5)</strong> flattens probabilities and increases randomness/creativity.</li>
+            <li><strong class="fde">FDE Framing:</strong> Even at <code>temperature = 0</code>, the model can still hallucinate (the most probable token can be wrong) and GPU floating-point/batching non-determinism means outputs are not 100% bitwise deterministic.</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="qa-item">
+        <div class="qa-top">
+          <p class="question">Q3. Stateless APIs &amp; System Instructions: Where does conversation state live, how do system instructions differ from user messages, and why can't a system prompt enforce tenant isolation?</p>
+          <span class="badge badge-score-low">2.0 / 5</span>
+        </div>
+        <div class="label">Your Answer</div>
+        <div class="answer-box">Stateless conversation live in the memory and shared with every prompt passed to the LLM.</div>
+        <div class="label">Interviewer Notes</div>
+        <div class="notes">
+          <ul>
+            <li><strong class="good">Strengths:</strong> Correctly noted that because the LLM API is stateless, the application must store conversation history and resend it on each request.</li>
+            <li><strong class="fix">Must-Fix Gaps:</strong> Avoid storing state only in in-process RAM ("memory")—restarts or horizontal scaling (e.g., Cloud Run) wipe it; persist it in PostgreSQL/Redis. Also missed the system-instruction security question.</li>
+            <li><strong class="fde">FDE Framing:</strong> System instructions set role/behavioral guidance with higher priority than user turns, but they are still just probabilistic prompt tokens vulnerable to prompt injection (including from retrieved PDFs). Tenant isolation and authorization MUST be enforced deterministically in application code and SQL queries.</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="qa-item">
+        <div class="qa-top">
+          <p class="question">Q4. Structured Output &amp; Provider Adapters: Why validate structured JSON in Python even when requested from Gemini, and why isolate Gemini behind an adapter (app/llm/)?</p>
+          <span class="badge badge-score-mid">2.5 / 5</span>
+        </div>
+        <div class="label">Your Answer</div>
+        <div class="answer-box">Structured Output is required thats is what sometime is needed to make decision to pass to tool, to generate a prompt for another llm and also for not to break the agentic flow. This also helps in evaluating the metrics e.g precision, recall, MRR etc. Reason to keep llm separate from route handler is that model is what we dont want to compromise as this is what the power house of the app and it carries embeddings trained on custom data.</div>
+        <div class="label">Interviewer Notes</div>
+        <div class="notes">
+          <ul>
+            <li><strong class="good">Strengths:</strong> Strong practical grasp of why structured outputs matter—reliable tool calling, agent chaining, and automated evaluation metrics.</li>
+            <li><strong class="fix">Must-Fix Gaps:</strong> Clarify <em>why</em> we validate in Python: even with structured-output mode, responses can be truncated, miss fields, or contain invalid citation IDs, so Pydantic acts as a hard contract boundary. Also, the adapter pattern is not about protecting "custom embeddings in the route"—it's software architecture.</li>
+            <li><strong class="fde">FDE Framing:</strong> An LLM adapter (<code>app/llm/</code>) decouples business routes from a specific vendor SDK so you can: (1) swap models/providers cleanly, (2) inject a mock adapter in <code>pytest</code> without live API calls, and (3) centralize timeouts, retries, redaction, and token/latency telemetry.</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="qa-item">
+        <div class="qa-top">
+          <p class="question">Q5. Streaming &amp; Timeouts: Why expose both /chat and /chat/stream (which metric improves), and how should you handle timeouts or mid-stream failures?</p>
+          <span class="badge badge-score-mid">2.5 / 5</span>
+        </div>
+        <div class="label">Your Answer</div>
+        <div class="answer-box">Mid-stream failure should be handled gracefully. If its life critical then be honest that request is not completed. If its general then backup model should be able to answer some of the output as long as full context is passed.</div>
+        <div class="label">Interviewer Notes</div>
+        <div class="notes">
+          <ul>
+            <li><strong class="good">Strengths:</strong> Great FDE safety mindset—never pretend an incomplete answer succeeded in a critical domain; fail honestly and explicitly.</li>
+            <li><strong class="fix">Must-Fix Gaps:</strong> Name the key UX metric: streaming dramatically improves <strong>TTFT (Time To First Token)</strong> even though total generation time stays similar. Non-streaming <code>POST /chat</code> remains useful for programmatic/batch callers and strict schema validation before responding.</li>
+            <li><strong class="fde">FDE Framing:</strong> Once an HTTP 200 stream begins, you cannot change the HTTP status code to 504/500. Emit a structured error event with <code>request_id</code>, close the stream cleanly, and enforce explicit client timeouts so hung LLM calls never exhaust worker threads.</li>
+          </ul>
+        </div>
+      </article>
+    </section>
+  </div>
+</body>
+</html>
