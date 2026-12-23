@@ -5,7 +5,7 @@
 ## 1. Day 1 — Python, FastAPI, and Gemini
 
 - [x] 1.1 Complete Day 1 FDE interview grilling (tokens, embeddings vs. tokens, context window, logits/softmax, temperature, system instructions, structured output, streaming, stateless APIs) and log questions, answers, ratings, and notes in `interviews.html` (verify `interviews.html` renders cleanly in a browser).
-- [ ] 1.2 Initialize Python virtual environment, `pyproject.toml` with pinned dependencies, `.env.example`, and `app/` skeleton (`app/main.py`, `app/config.py`, `app/models/`, `app/llm/`); verify `uvicorn app.main:app` boots cleanly and `GET /health` returns HTTP 200.
+- [x] 1.2 Initialize Python virtual environment, `pyproject.toml` with pinned dependencies, `.env.example`, and `app/` skeleton (`app/main.py`, `app/config.py`, `app/models/`, `app/llm/`); verify `uvicorn app.main:app` boots cleanly and `GET /health` returns HTTP 200.
 - [ ] 1.3 Implement provider-isolated Gemini adapter (`app/llm/`) and `POST /chat` with Pydantic structured response (`answer`, `citations`, `request_id`), provider-reported token usage, latency capture, request timeouts, and controlled error handling; verify valid requests return 200, malformed input returns 422, and simulated timeout returns a controlled error without secrets in logs.
 - [ ] 1.4 Implement `POST /chat/stream` emitting incremental chunks cleanly; add `pytest` unit tests with a mocked model and document setup + sample request/response in `README.md` (verify `pytest` passes).
 
