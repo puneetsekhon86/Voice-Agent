@@ -6,12 +6,12 @@ Manages multi-tenant equipment manual ingestion, idempotent chunk indexing, hybr
 
 ## ADDED Requirements
 
-### Requirement: Tenant-scoped document upload and idempotent ingestion
-The system SHALL expose `POST /documents`, `POST /documents/{id}/ingest`, and `GET /documents` to store equipment manuals, extract page-attributed chunks, generate embeddings with a consistent embedding model, and persist chunks tagged with tenant, document, page, equipment ID, and chunk ID.
+### Requirement: Tenant-scoped website URL ingestion and idempotent chunking
+The system SHALL expose `POST /documents`, `POST /documents/{id}/ingest`, and `GET /documents` to register and ingest website URLs (defaulting to `INGEST_SOURCE_URL` and `INGEST_LANGUAGE=en` from environment configuration, scanning English content when `en` is detected), strip HTML boilerplate, extract section-attributed chunks, generate embeddings with a consistent embedding model, and persist chunks tagged with tenant, document, source URL, section, language, equipment/product ID, and chunk ID.
 
-#### Scenario: Document is ingested with provenance
-- **WHEN** an authenticated tenant uploads a manual via `POST /documents` and triggers `POST /documents/{id}/ingest`
-- **THEN** the system stores chunks with matching embedding dimensions and metadata (`tenant_id`, `document_id`, `page`, `equipment_id`, `chunk_id`) and lists the document in `GET /documents`
+#### Scenario: Website URL is ingested with language filter and provenance
+- **WHEN** an authenticated tenant registers a website URL (or uses the env-configured `INGEST_SOURCE_URL` with `INGEST_LANGUAGE=en`) via `POST /documents` and triggers `POST /documents/{id}/ingest`
+- **THEN** the system scans English content (`en`), strips HTML boilerplate, stores chunks with matching embedding dimensions and metadata (`tenant_id`, `document_id`, `source_url`, `section`, `language`, `equipment_id`, `chunk_id`), and lists the document in `GET /documents`
 
 #### Scenario: Re-ingestion does not duplicate chunks
 - **WHEN** `POST /documents/{id}/ingest` is called repeatedly for an already-ingested document
@@ -32,8 +32,8 @@ The system SHALL expose `POST /rag/query` that filters candidates strictly by th
 The system SHALL require citations for document-based claims, verify that every cited source ID exists in the retrieved evidence set, distinguish manual limits from live telemetry, treat retrieved documents as untrusted data rather than instructions, and abstain explicitly when evidence is missing, stale, or contradictory.
 
 #### Scenario: Answer includes verified citations
-- **WHEN** retrieved manual chunks support the user's question
-- **THEN** the answer cites only source IDs present in the retrieved evidence and resolves to the actual document page
+- **WHEN** retrieved document chunks support the user's question
+- **THEN** the answer cites only source IDs present in the retrieved evidence and resolves to the actual `source_url` and section
 
 #### Scenario: Unanswerable or unsupported claim triggers abstention
 - **WHEN** no retrieved evidence supports a question or an answer verification check fails after bounded retry

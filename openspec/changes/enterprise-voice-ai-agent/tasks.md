@@ -6,15 +6,15 @@
 
 - [x] 1.1 Complete Day 1 FDE interview grilling (tokens, embeddings vs. tokens, context window, logits/softmax, temperature, system instructions, structured output, streaming, stateless APIs) and log questions, answers, ratings, and notes in `interviews.html` (verify `interviews.html` renders cleanly in a browser).
 - [x] 1.2 Initialize Python virtual environment, `pyproject.toml` with pinned dependencies, `.env.example`, and `app/` skeleton (`app/main.py`, `app/config.py`, `app/models/`, `app/llm/`); verify `uvicorn app.main:app` boots cleanly and `GET /health` returns HTTP 200.
-- [ ] 1.3 Implement provider-isolated Gemini adapter (`app/llm/`) and `POST /chat` with Pydantic structured response (`answer`, `citations`, `request_id`), provider-reported token usage, latency capture, request timeouts, and controlled error handling; verify valid requests return 200, malformed input returns 422, and simulated timeout returns a controlled error without secrets in logs.
+- [x] 1.3 Implement provider-isolated Gemini adapter (`app/llm/`) and `POST /chat` with Pydantic structured response (`answer`, `citations`, `request_id`), provider-reported token usage, latency capture, request timeouts, and controlled error handling; verify valid requests return 200, malformed input returns 422, and simulated timeout returns a controlled error without secrets in logs.
 - [ ] 1.4 Implement `POST /chat/stream` emitting incremental chunks cleanly; add `pytest` unit tests with a mocked model and document setup + sample request/response in `README.md` (verify `pytest` passes).
 
 ## 2. Day 2 — Embeddings and Basic RAG
 
-- [ ] 2.1 Complete Day 2 FDE interview grilling (embeddings, cosine similarity, chunking, top-k, metadata, retrieval vs. generation) and log the session in `interviews.html`.
-- [ ] 2.2 Configure local PostgreSQL with `pgvector` via `compose.yaml`, create synthetic PDF manuals for Tenant A (`SH-101`, 85°C limit) and Tenant B (`SH-202`) in `data/`, and define database tables/migrations in `app/persistence/`; verify pgvector extension and schema apply cleanly.
-- [ ] 2.3 Implement PDF text extraction, fixed-size overlapping chunking preserving page numbers, embedding generation, and `POST /documents`, `POST /documents/{id}/ingest`, `GET /documents`, `POST /rag/query` with strict tenant pre-filtering; verify stored chunk dimensions, idempotent re-ingestion (no duplicate chunks), and zero cross-tenant leakage.
-- [ ] 2.4 Ground Gemini answers on retrieved top-k chunks with page-level citations and create a small retrieval test suite (5 known questions, 1 unanswerable question, 1 cross-tenant test); verify `pytest` passes and citations resolve to actual pages.
+- [x] 2.1 Complete Day 2 FDE interview grilling (embeddings, cosine similarity, chunking, top-k, metadata, retrieval vs. generation) and log the session in `interviews.html`.
+- [x] 2.2 Configure local PostgreSQL with `pgvector` via `compose.yaml`, add `INGEST_SOURCE_URL` and `INGEST_LANGUAGE=en` to `.env.example` and `app/config.py`, and define database tables/migrations in `app/persistence/` (storing `tenant_id`, `document_id`, `source_url`, `section`, `language`, `equipment_id`, `chunk_id`, and vector); verify pgvector extension and schema apply cleanly.
+- [ ] 2.3 Implement website URL fetching with language scanning (default `en` when found, sending `Accept-Language` and checking HTML `lang`/routes), HTML boilerplate stripping, fixed-size overlapping chunking preserving `source_url` and section headings, embedding generation, and `POST /documents`, `POST /documents/{id}/ingest`, `GET /documents`, `POST /rag/query` with strict tenant pre-filtering; verify stored chunk dimensions, idempotent re-ingestion (no duplicate chunks), and zero cross-tenant leakage.
+- [ ] 2.4 Ground Gemini answers on retrieved top-k chunks with `source_url`/section citations and create a small retrieval test suite (5 known questions, 1 unanswerable question, 1 cross-tenant test); verify `pytest` passes and citations resolve to actual source sections.
 
 ## 3. Day 3 — Advanced Retrieval
 

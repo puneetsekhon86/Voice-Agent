@@ -6,7 +6,6 @@ from google.genai import types
 from app.config import settings
 from app.model.chat import StructuredAnswer, TokenUsage
 
-
 class LLMTimeoutError(Exception):
     pass
 
@@ -112,3 +111,9 @@ class GeminiAdapter:
             "latency_ms": latency_ms,
             "usage": usage.model_dump() if usage else None,
         }
+
+# LLM Configuration: model, timeout, temperature, max output tokens
+# Structured output via JSON schema (Pydantic model) → StructuredAnswer
+# Streaming: yield delta chunks + final metadata
+# Error handling: custom exceptions for timeout / provider failures
+# Auto-selection: fallback to “gemini-2.5-flash” if env var is missing

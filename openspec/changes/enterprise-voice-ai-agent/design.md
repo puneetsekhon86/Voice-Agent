@@ -28,10 +28,10 @@ Constraints shaping this design:
 - **Rationale**: Preserves clean protocol boundaries (MCP host/client/server vs. external client system) without microservices overhead during a 15-day build.
 - **Alternatives considered**: Embedding mock equipment data directly inside FastAPI routes (rejected because it hides real timeout, auth, and idempotency failure modes).
 
-### 2. PostgreSQL + pgvector as Unified Operational, Vector, and Checkpoint Store
-- **Choice**: Use a single PostgreSQL instance (with `pgvector` and full-text search `tsvector`) for documents, chunks, embeddings, sessions, LangGraph checkpoints, workflows, audit logs, responses, user feedback, judge results, and curated examples.
-- **Rationale**: Simplifies transactional consistency, tenant-scoped pre-filtering (`WHERE tenant_id = :tid`), hybrid search (BM25/FTS + cosine distance in SQL), and GCP Cloud SQL deployment.
-- **Alternatives considered**: Separate managed vector DB (Pinecone/Qdrant) + Postgres (rejected to reduce operational moving parts and avoid cross-store tenant/consistency drift).
+### 2. PostgreSQL + pgvector as Unified Operational, Vector, and Checkpoint Store + URL Extraction
+- **Choice**: Use a single PostgreSQL instance (with `pgvector` and full-text search `tsvector`) for documents, chunks, embeddings, sessions, LangGraph checkpoints, workflows, audit logs, responses, user feedback, judge results, and curated examples. Extract content from website URLs configured via `INGEST_SOURCE_URL` and `INGEST_LANGUAGE` (defaulting to `en` when English is found), stripping HTML boilerplate and storing `source_url`, `section`, and `language` metadata for citations and voice Q&A.
+- **Rationale**: Simplifies transactional consistency, tenant-scoped pre-filtering (`WHERE tenant_id = :tid`), hybrid search (BM25/FTS + cosine distance in SQL), and GCP Cloud SQL deployment, while allowing immediate ingestion of real product documentation websites without requiring external PDFs.
+- **Alternatives considered**: Separate managed vector DB (Pinecone/Qdrant) + Postgres (rejected to reduce operational moving parts and avoid cross-store tenant/consistency drift); PDF-only ingestion (replaced with URL extraction so real website features can be queried directly via text and voice).
 
 ### 3. Hybrid Retrieval (Vector + Postgres FTS + RRF) + Cross-Encoder Reranking
 - **Choice**: Retrieve top ~20 candidates from both pgvector cosine similarity and PostgreSQL full-text search, fuse with Reciprocal Rank Fusion (RRF), then rerank to top ~5 with a cross-encoder.

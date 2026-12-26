@@ -17,3 +17,13 @@ model_dump_json()	Convert to JSON
 model_validate()	Validate dictionary
 model_validate_json()	Validate JSON string
 model_json_schema()	Generate JSON schema
+
+
+open -a Docker
+docker compose up -d
+docker compose ps
+
+.venv/bin/python -m app.persistence.db
+docker compose exec postgres psql -U postgres -d voice_agent -c "\dt"
+
+.venv/bin/python -m app.rag.extract

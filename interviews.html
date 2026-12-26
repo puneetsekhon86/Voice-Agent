@@ -261,6 +261,102 @@ Temperature: is to provide which to pick. If high temperature is used it increas
         </div>
       </article>
     </section>
+
+    <!-- DAY 2 -->
+    <section class="day-card" id="day-2">
+      <div class="day-header">
+        <h2 class="day-title">Day 2 — Embeddings and Basic RAG</h2>
+        <div class="day-meta">
+          <span>2026-12-23</span>
+          <span class="badge badge-score-mid">Overall: 2.4 / 5.0</span>
+        </div>
+      </div>
+
+      <article class="qa-item">
+        <div class="qa-top">
+          <p class="question">Q1. Embeddings &amp; Same-Model Rule: What is a text embedding, why isn't a vector store a factual database by itself, and what breaks if you ingest with gemini-embedding-001 and query with gemini-embedding-2?</p>
+          <span class="badge badge-score-mid">3.0 / 5</span>
+        </div>
+        <div class="label">Your Answer</div>
+        <div class="answer-box">Text embedding is a list of numbers called vectors. It's not a database as relational because we don't store raw data instead we store them as vectors. While searching we add pooling layer on top which is normalized to vector of length 1. If different embeddings are used then your cosine similarity might be low.</div>
+        <div class="label">Interviewer Notes</div>
+        <div class="notes">
+          <ul>
+            <li><strong class="good">Strengths:</strong> Big jump from Day 1—correctly identified embeddings as numeric vectors and unit-length normalization.</li>
+            <li><strong class="fix">Must-Fix Gaps:</strong> In <code>pgvector</code> we <em>do</em> store raw chunk text alongside the vector. Embeddings aren't a factual DB because vectors capture <strong>semantic similarity</strong>, not truth or exact values (<code>"85°C"</code> and <code>"95°C"</code> embed almost identically). Pooling happens inside the embedding model at encode time, not at search time.</li>
+            <li><strong class="fde">FDE Framing:</strong> Mixing embedding models doesn't just lower scores—two models produce <strong>incompatible vector spaces</strong> (different dimensions and coordinate axes), causing either dimension mismatch errors or meaningless random rankings.</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="qa-item">
+        <div class="qa-top">
+          <p class="question">Q2. Cosine Similarity: Why do RAG systems use cosine similarity to rank chunks, and what does a high cosine similarity score NOT guarantee?</p>
+          <span class="badge badge-score-mid">3.0 / 5</span>
+        </div>
+        <div class="label">Your Answer</div>
+        <div class="answer-box">RAG system use cosine similarity to find chunks that are similar using cosine. Close to 1 is similar, further away is not similar and negative is unrelated.</div>
+        <div class="label">Interviewer Notes</div>
+        <div class="notes">
+          <ul>
+            <li><strong class="good">Strengths:</strong> Correct range intuition (<code>+1</code> = very similar, <code>0</code> = orthogonal/unrelated, <code>-1</code> = opposite).</li>
+            <li><strong class="fix">Must-Fix Gaps:</strong> State <em>why</em> cosine is preferred: it measures the <strong>angle</strong> between vectors, so it's invariant to vector magnitude/text length (and equals fast dot product on unit-normalized vectors).</li>
+            <li><strong class="fde">FDE Framing:</strong> High cosine similarity only guarantees <strong>topical similarity</strong>—it does NOT guarantee factual accuracy, freshness, negation awareness (<code>"is 85°C"</code> vs. <code>"is not 85°C"</code>), or that the chunk actually answers the question.</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="qa-item">
+        <div class="qa-top">
+          <p class="question">Q3. Chunking, Overlap &amp; HTML Noise: Why split website text into overlapping chunks and strip HTML boilerplate first? What breaks if chunks are too small vs. too large?</p>
+          <span class="badge badge-score-high">3.5 / 5</span>
+        </div>
+        <div class="label">Your Answer</div>
+        <div class="answer-box">Overlap is necessary to get similar chunks that can be used for the answer. This is also done so that if two chunks belong to same topic then at least both are retrieved using cosine similarity and then pass it to llm to generate the answer. Embedding whole page will make search slow, lots of hallucination in the output. If chunks are too small then context might be lost and llm might not get all the chunks related to the question.</div>
+        <div class="label">Interviewer Notes</div>
+        <div class="notes">
+          <ul>
+            <li><strong class="good">Strengths:</strong> Strong intuition on the too-small (lost context) vs. too-large (diluted embeddings, slower/noisier generation) trade-off.</li>
+            <li><strong class="fix">Must-Fix Gaps:</strong> Be crisp on overlap: overlap prevents a critical fact from being <strong>sliced in half across a chunk boundary</strong> (e.g., heading in chunk N, value in chunk N+1). Also address HTML boilerplate: raw <code>&lt;nav&gt;</code>, <code>&lt;footer&gt;</code>, and <code>&lt;script&gt;</code> tags poison embeddings and waste top-k slots.</li>
+            <li><strong class="fde">FDE Framing:</strong> Always preserve metadata (<code>source_url</code>, section heading) on every chunk so citations remain traceable even when chunks are small.</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="qa-item">
+        <div class="qa-top">
+          <p class="question">Q4. Tenant Pre-Filtering &amp; Idempotent Re-Ingestion: Why filter by tenant_id BEFORE top-k vector search rather than after, and what breaks if ingestion isn't idempotent?</p>
+          <span class="badge badge-score-low">0.5 / 5</span>
+        </div>
+        <div class="label">Your Answer</div>
+        <div class="answer-box">Not sure</div>
+        <div class="label">Interviewer Notes</div>
+        <div class="notes">
+          <ul>
+            <li><strong class="good">Strengths:</strong> Good interview habit—saying "not sure" beats bluffing.</li>
+            <li><strong class="fix">Must-Learn (Pre-Filtering):</strong> If you run top-k globally and filter <code>tenant_id</code> <em>after</em>, (1) Tenant B data enters your app memory (security risk), and (2) if the top 5 global hits belong to Tenant B, post-filtering leaves Tenant A with <strong>0 results</strong> even when Tenant A had a valid match at rank #6!</li>
+            <li><strong class="fde">Must-Learn (Idempotency):</strong> Non-idempotent re-ingestion creates <strong>duplicate chunks</strong> on retries/updates. Duplicates fill up your top-k window with repeated copies of the same paragraph, pushing out other relevant evidence and inflating costs. Fix: delete-and-replace chunks for <code>(tenant_id, document_id)</code> inside a DB transaction.</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="qa-item">
+        <div class="qa-top">
+          <p class="question">Q5. Retrieval vs. Generation Failure: Your RAG app returns the wrong number even though the right number is on the ingested page. How do you diagnose retrieval vs. generation failure?</p>
+          <span class="badge badge-score-low">2.0 / 5</span>
+        </div>
+        <div class="label">Your Answer</div>
+        <div class="answer-box">This could be due to the retrieval and might be chunk is too small to pull up from retrieval.</div>
+        <div class="label">Interviewer Notes</div>
+        <div class="notes">
+          <ul>
+            <li><strong class="good">Strengths:</strong> Right instinct to suspect retrieval/chunking as a possible root cause.</li>
+            <li><strong class="fix">Must-Fix Gap:</strong> Never guess—<strong>inspect the exact top-k chunks sent to the LLM</strong> first!</li>
+            <li><strong class="fde">FDE Debugging Playbook:</strong> (1) If the right fact is <strong>missing</strong> from top-k → <strong>Retrieval failure</strong> (fix chunking, HTML cleaning, hybrid search, reranking, or metadata filters—prompt tweaks won't help). (2) If the right fact <strong>is present</strong> in top-k but the LLM still outputs the wrong value → <strong>Generation failure</strong> (fix prompt grounding, lower temperature, add citation verification/abstention).</li>
+          </ul>
+        </div>
+      </article>
+    </section>
   </div>
 </body>
 </html>
