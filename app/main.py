@@ -89,6 +89,9 @@ def chat_stream(
     return StreamingResponse(event_generator(), media_type="text/event-stream")
 
 
+from app.api.rag import router as rag_router
+app.include_router(rag_router)
+
 if __name__ == "__main__":
     import uvicorn
 

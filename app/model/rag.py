@@ -1,0 +1,93 @@
+"""Pydantic request and response schemas for document ingestion and RAG queries."""
+
+from __future__ import annotations
+
+from datetime import datetime
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.config import settings
+
+
+class DocumentCreateRequest(BaseModel):
+    source_url: str = Field(
+        default=settings.INGEST_SOURCE_URL,
+        min_length=1,
+        description="The URL of the document/page to ingest",
+    )
+    language: str = Field(
+        default=settings.INGEST_LANGUAGE or "en",
+        min_length=2,
+        max_length=16,
+        description="Target language of the page to ingest (e.g., en, hi)",
+    )
+    equipment_id: str | None = Field(
+        default=None,
+        description="Optional equipment/product identifier associated with the document",
+    )
+
+
+class DocumentResponse(BaseModel):
+    # model config is allowing orm object to be converted to pydantic model, which if doc.id, doc.tenant_id to id and tenant_id
+    model_config = ConfigDict(from_attributes=True)
+    id: str
+    tenant_id: str
+    source_url: str
+    language: str
+    equipment_id: str | None = None
+    status: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class IngestResponse(BaseModel):
+    document_id: str = Field(..., description="ID of document to be ingested")
+    tenant_id: str = Field(..., description="ID of tenant")
+    source_url: str = Field(..., description="Source URL")
+    language: str = Field(..., description="Language")
+    status: str = Field(..., description="Status")
+    chunk_count: int = Field(..., description="Number of chunks")
+    embedding_dimensions: int = Field(..., description="Embedding dimensions")
+
+
+class RagQueryRequest(BaseModel):
+    query: str = Field(..., min_length=1, description="User question to search against indexed chunks")
+    top_k: int = Field(default=5, ge=1, le=20, description="Number of chunks to retrieve")
+    equipment_id: str | None = Field(
+        default=None,
+        description="Optional equipment filter scoped within the authenticated tenant",
+    )
+
+
+class RetrievedChunk(BaseModel):
+    chunk_id: str
+    document_id: str
+    chunk_index: int
+    source_url: str
+    section: str | None = None
+    language: str
+    equipment_id: str | None = None
+    content: str
+    cosine_distance: float = Field(
+        ...,
+        ge=0,
+        le=2,
+        description="Between 0 and 2 (0 = identical, 1 = unrelated, 2 = opposite)",
+    )
+    cosine_similarity: float = Field(
+        ...,
+        ge=-1,
+        le=1,
+        description="Between -1 and 1 (1 = identical, 0 = unrelated, -1 = opposite)",
+    )
+    euclidean_distance: float = Field(
+        ...,
+        ge=0,
+        description="L2 / Euclidean straight-line distance (0 = identical; smaller = closer)",
+    )
+
+
+class RagQueryResponse(BaseModel):
+    tenant_id: str
+    query: str
+    results: list[RetrievedChunk] = Field(default_factory=list)

@@ -27,3 +27,27 @@ docker compose ps
 docker compose exec postgres psql -U postgres -d voice_agent -c "\dt"
 
 .venv/bin/python -m app.rag.extract
+
+uvicorn app.main:app --port 8081 --reload
+
+curl -s -X POST http://127.0.0.1:8081/documents \
+  -H "Content-Type: application/json" \
+  -H "X-Tenant-ID: micromine" \
+  -d '{}'
+
+
+# 1. Register the sitemap URL
+curl -s -X POST http://127.0.0.1:8081/documents \
+  -H "Content-Type: application/json" \
+  -H "X-Tenant-ID: micromine" \
+  -d '{"source_url": "https://www.micromine.com/page-sitemap.xml", "language": "en"}'
+
+# 2. Ingest it (reuses 1 Chromium instance across up to 10 English pages)
+curl -s -X POST http://127.0.0.1:8081/documents/<DOC_ID>/ingest \
+  -H "X-Tenant-ID: micromine"
+
+# 3. Query across all ingested pages
+curl -s -X POST http://127.0.0.1:8081/rag/query \
+  -H "Content-Type: application/json" \
+  -H "X-Tenant-ID: micromine" \
+  -d '{"query": "What mining solutions does Micromine offer?", "top_k": 5}'

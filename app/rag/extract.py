@@ -5,10 +5,12 @@ and track loaded URLs in local memory.
 from __future__ import annotations
 
 import asyncio
+import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from urllib.parse import urljoin, urldefrag
+from urllib.parse import urljoin, urldefrag, urlparse
 
+import httpx
 from bs4 import BeautifulSoup
 from playwright.async_api import async_playwright
 
@@ -16,6 +18,10 @@ from app.config import settings
 
 INGEST_SOURCE_URL = settings.INGEST_SOURCE_URL
 INGEST_LANGUAGE = settings.INGEST_LANGUAGE or "en"
+NON_ENGLISH_LOCALE_SEGMENTS = {
+    "es", "pt", "ru", "zh", "fr", "de", "id", "ja", "ko", "ar", "tr", "vi",
+    "pt-br", "zh-hans", "zh-hant", "es-es", "es-mx",
+}
 
 
 def normalize_url(url: str) -> str:
@@ -119,6 +125,52 @@ def _extract_all_tags_and_links(
     return tags, links, language, title
 
 
+async def _render_in_context(
+    context,
+    url: str,
+    *,
+    timeout_ms: int = 30_000,
+    memory: LoadedURLMemory = url_memory,
+) -> ExtractedPage:
+    """Render a single URL using an existing Playwright browser context."""
+    page = await context.new_page()
+    try:
+        response = await page.goto(
+            url, wait_until="domcontentloaded", timeout=timeout_ms
+        )
+        if response is not None and response.status >= 400:
+            raise RuntimeError(f"Failed to load {url}: HTTP {response.status}")
+
+        # Give dynamic JS content a brief chance to finish network requests.
+        try:
+            await page.wait_for_load_state("networkidle", timeout=5_000)
+        except Exception:
+            pass
+
+        final_url = page.url
+        html_content = await page.content()
+    finally:
+        await page.close()
+
+    if not html_content.strip():
+        raise RuntimeError(f"Loaded empty HTML content for: {url}")
+
+    tags, links, detected_language, title = _extract_all_tags_and_links(
+        html_content, base_url=final_url
+    )
+    extracted = ExtractedPage(
+        requested_url=url,
+        final_url=final_url,
+        language=detected_language,
+        title=title,
+        html=html_content,
+        tags=tags,
+        links=links,
+    )
+    memory.record(extracted)
+    return extracted
+
+
 async def load_page(
     url: str = INGEST_SOURCE_URL,
     *,
@@ -143,43 +195,11 @@ async def load_page(
                 locale=language,
                 extra_http_headers={"Accept-Language": f"{language},en;q=0.9"},
             )
-            page = await context.new_page()
-            response = await page.goto(
-                url, wait_until="domcontentloaded", timeout=timeout_ms
+            return await _render_in_context(
+                context, url, timeout_ms=timeout_ms, memory=memory
             )
-            if response is not None and response.status >= 400:
-                raise RuntimeError(
-                    f"Failed to load {url}: HTTP {response.status}"
-                )
-
-            # Give dynamic JS content a brief chance to finish network requests.
-            try:
-                await page.wait_for_load_state("networkidle", timeout=5_000)
-            except Exception:
-                pass
-
-            final_url = page.url
-            html_content = await page.content()
         finally:
             await browser.close()
-
-    if not html_content.strip():
-        raise RuntimeError(f"Loaded empty HTML content for: {url}")
-
-    tags, links, detected_language, title = _extract_all_tags_and_links(
-        html_content, base_url=final_url
-    )
-    extracted = ExtractedPage(
-        requested_url=url,
-        final_url=final_url,
-        language=detected_language,
-        title=title,
-        html=html_content,
-        tags=tags,
-        links=links,
-    )
-    memory.record(extracted)
-    return extracted
 
 
 async def load_pages(
@@ -190,18 +210,100 @@ async def load_pages(
     force_reload: bool = False,
     memory: LoadedURLMemory = url_memory,
 ) -> list[ExtractedPage]:
-    """Load multiple URLs sequentially while tracking all loaded URLs in local memory."""
+    """Load multiple URLs reusing a single Chromium browser instance."""
     results: list[ExtractedPage] = []
+    urls_to_fetch: list[str] = []
+
     for url in urls:
-        page = await load_page(
-            url,
-            language=language,
-            timeout_ms=timeout_ms,
-            force_reload=force_reload,
-            memory=memory,
-        )
-        results.append(page)
+        if not force_reload and memory.has_loaded(url):
+            cached = memory.get(url)
+            if cached is not None:
+                results.append(cached)
+        else:
+            urls_to_fetch.append(url)
+
+    if not urls_to_fetch:
+        return results
+
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch(headless=True)
+        try:
+            context = await browser.new_context(
+                locale=language,
+                extra_http_headers={"Accept-Language": f"{language},en;q=0.9"},
+            )
+            for url in urls_to_fetch:
+                extracted = await _render_in_context(
+                    context, url, timeout_ms=timeout_ms, memory=memory
+                )
+                results.append(extracted)
+        finally:
+            await browser.close()
+
     return results
+
+
+def _matches_language_path(url: str, language: str) -> bool:
+    """Filter sitemap URLs by locale path segment (e.g. skip /es/, /ru/ for 'en')."""
+    path_segments = [seg.lower() for seg in urlparse(url).path.split("/") if seg]
+    first_segment = path_segments[0] if path_segments else ""
+    target = language.strip().lower().split("-")[0]
+
+    if target == "en":
+        return first_segment not in NON_ENGLISH_LOCALE_SEGMENTS
+    return first_segment == target
+
+
+def fetch_sitemap_urls(
+    sitemap_url: str,
+    *,
+    language: str = INGEST_LANGUAGE,
+    max_urls: int = 10,
+    timeout_s: float = 20.0,
+) -> list[str]:
+    """Fetch and parse `<loc>` page URLs from an XML sitemap, filtered by language.
+
+    Steps:
+    1. Download the XML sitemap with `httpx.get(...)` (following redirects).
+    2. Parse all `<loc>` elements using stdlib `xml.etree.ElementTree`.
+    3. Filter by target `language` path segment, deduplicate via `normalize_url`,
+       and cap at `max_urls`.
+    """
+    if max_urls < 1:
+        raise ValueError("max_urls must be at least 1")
+
+    response = httpx.get(
+        sitemap_url,
+        follow_redirects=True,
+        timeout=timeout_s,
+        headers={
+            "Accept-Language": f"{language},en;q=0.9",
+            "User-Agent": "EnterpriseVoiceAgentCrawler/1.0",
+        },
+    )
+    response.raise_for_status()
+
+    root = ET.fromstring(response.text)
+    urls: list[str] = []
+    seen: set[str] = set()
+
+    for elem in root.iter():
+        if not elem.tag.endswith("loc") or not elem.text:
+            continue
+        candidate = normalize_url(elem.text)
+        if not candidate.startswith(("http://", "https://")):
+            continue
+        if not _matches_language_path(candidate, language):
+            continue
+        if candidate in seen:
+            continue
+        seen.add(candidate)
+        urls.append(candidate)
+        if len(urls) >= max_urls:
+            break
+
+    return urls
+    
 
 
 async def _main() -> None:
