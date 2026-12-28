@@ -50,4 +50,10 @@ curl -s -X POST http://127.0.0.1:8081/documents/<DOC_ID>/ingest \
 curl -s -X POST http://127.0.0.1:8081/rag/query \
   -H "Content-Type: application/json" \
   -H "X-Tenant-ID: micromine" \
+  -d '{"query": "What mining solutions does Micromine offer?", "top_k": 5}' | jq '.results[5:10] | {chunk_index, section, source_url, cosine_similarity, cosine_distance, euclidean_distance}'
+
+
+curl -s -X POST http://localhost:8081/rag/answer \
+  -H "Content-Type: application/json" \
+  -H "X-Tenant-ID: micromine" \
   -d '{"query": "What mining solutions does Micromine offer?", "top_k": 5}'

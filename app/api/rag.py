@@ -5,17 +5,19 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Header, HTTPException
 from sqlalchemy.orm import Session
 
-from app.llm.gemini_adapter import LLMProviderError, LLMTimeoutError
+from app.llm.gemini_adapter import GeminiAdapter, LLMProviderError, LLMTimeoutError
 from app.model.rag import (
     DocumentCreateRequest,
     DocumentResponse,
     IngestResponse,
+    RagLLMResponse,
     RagQueryRequest,
     RagQueryResponse,
 )
 from app.persistence.db import get_db
 from app.rag.service import (
     DocumentNotFoundError,
+    answer_query,
     ingest_document,
     list_documents,
     query_chunks,
@@ -138,4 +140,42 @@ def rag_query(
         raise HTTPException(status_code=504, detail="LLM timeout")
     except LLMProviderError:
         raise HTTPException(status_code=502, detail="LLM provider error")
-    raise NotImplementedError("Implement rag_query")
+
+
+def get_llm_adapter() -> GeminiAdapter:
+    return GeminiAdapter()
+
+
+@router.post("/rag/answer", response_model=RagLLMResponse)
+def rag_answer(
+    payload: RagQueryRequest,
+    tenant_id: str = Depends(get_tenant_id),
+    db: Session = Depends(get_db),
+    adapter: GeminiAdapter = Depends(get_llm_adapter),
+) -> RagLLMResponse:
+    """Retrieve chunks and return a grounded Gemini answer with verified citations.
+
+    TODO:
+    1. Call `answer_query(db, tenant_id, payload.query, adapter, top_k=payload.top_k, equipment_id=payload.equipment_id)`
+       inside a `try` block.
+    2. Map `ValueError` -> 422, `LLMTimeoutError` -> 504, `LLMProviderError` -> 502.
+    3. Return the `RagLLMResponse`.
+    """
+    try:
+        res =  answer_query(
+            db,
+            tenant_id,
+            payload.query,
+            adapter,
+            top_k=payload.top_k,
+            equipment_id=payload.equipment_id,
+        )
+        print(res.model_dump())
+        return res
+        
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    except LLMTimeoutError:
+        raise HTTPException(status_code=504, detail="LLM timeout")
+    except LLMProviderError:
+        raise HTTPException(status_code=502, detail="LLM provider error")

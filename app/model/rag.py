@@ -7,6 +7,7 @@ from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.config import settings
+from app.model.chat import TokenUsage
 
 
 class DocumentCreateRequest(BaseModel):
@@ -91,3 +92,32 @@ class RagQueryResponse(BaseModel):
     tenant_id: str
     query: str
     results: list[RetrievedChunk] = Field(default_factory=list)
+
+
+class Citation(BaseModel):
+    chunk_id: str
+    source_url: str
+    section: str | None = None
+
+
+class RagLLMResponse(BaseModel):
+    request_id: str
+    tenant_id: str
+    query: str
+    answer: str
+    abstained: bool = False
+    citations: list[Citation] = Field(default_factory=list)
+    retrieved_chunks: list[RetrievedChunk] = Field(default_factory=list)
+    latency_ms: float = 0.0
+    # cosine_similarity: float = Field(
+    #     ...,
+    #     ge=-1,
+    #     le=1,
+    #     description="Between -1 and 1 (1 = identical, 0 = unrelated, -1 = opposite)",
+    # )
+    # euclid_distance: float = Field(
+    #     ...,
+    #     ge=0,
+    #     description="L2 / Euclidean straight-line distance (0 = identical; smaller = closer)",
+    # )
+    usage: TokenUsage | None = None
