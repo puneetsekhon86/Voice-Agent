@@ -357,6 +357,117 @@ Temperature: is to provide which to pick. If high temperature is used it increas
         </div>
       </article>
     </section>
+
+    <!-- DAY 3 -->
+    <section class="day-card" id="day-3">
+      <div class="day-header">
+        <h2 class="day-title">Day 3 — Advanced Retrieval (Hybrid Search, RRF &amp; Reranking)</h2>
+        <div class="day-meta">
+          <span>2026-12-28</span>
+          <span class="badge badge-score-mid">Overall: 2.8 / 5.0</span>
+        </div>
+      </div>
+
+      <article class="qa-item">
+        <div class="qa-top">
+          <p class="question">Q1. Keyword (BM25 / Postgres FTS) vs. Semantic (Vector) Search: Why does pure vector search struggle on industrial IDs/error codes (SH-101, E-402), and where does pure keyword search fail?</p>
+          <span class="badge badge-score-low">2.0 / 5</span>
+        </div>
+        <div class="label">Your Answer</div>
+        <div class="answer-box">Pure vector search alone only looks for the document carrying same keywords but meaning is lost. Semantic search on the other hand looks for the embeddings with similar meanings.</div>
+        <div class="label">Interviewer Notes</div>
+        <div class="notes">
+          <ul>
+            <li><strong class="good">Strengths:</strong> Accurately contrasted exact-word matching vs. meaning-based embedding search.</li>
+            <li><strong class="fix">Must-Fix Gap (Label Swap):</strong> <strong>Vector search IS semantic search!</strong> Keyword search (BM25 / Postgres FTS) is the one that matches exact tokens/words.</li>
+            <li><strong class="fde">FDE Framing:</strong> Pure <strong>vector (semantic) search</strong> blurs exact identifiers (<code>SH-101</code> vs. <code>SH-202</code> or <code>E-402</code> embed almost identically), while pure <strong>keyword search</strong> misses paraphrases/synonyms (e.g., <code>"overheating"</code> vs. <code>"thermal oil rise"</code>). Hybrid search combines both to get exact ID precision + semantic recall.</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="qa-item">
+        <div class="qa-top">
+          <p class="question">Q2. Reciprocal Rank Fusion (RRF): Why combine vector and FTS results with RRF instead of averaging raw scores, and what does the constant k (typically 60) do?</p>
+          <span class="badge badge-score-high">3.5 / 5</span>
+        </div>
+        <div class="label">Your Answer</div>
+        <div class="answer-box">k is added to flatten the ranking curve. Lower means provides higher rank to top k results but higher k value distribute ranking evenly</div>
+        <div class="label">Interviewer Notes</div>
+        <div class="notes">
+          <ul>
+            <li><strong class="good">Strengths:</strong> Spot-on intuition on <code>k</code>—smaller <code>k</code> amplifies rank #1 dominance, while larger <code>k</code> (e.g. <code>60</code>) flattens the curve so one outlier doesn't overpower consensus across both lists.</li>
+            <li><strong class="fix">Must-Fix Gap:</strong> Also explain <em>why</em> we avoid averaging raw scores: cosine similarity (<code>[0, 1]</code>) and Postgres <code>ts_rank</code> (unbounded, skewed) are on <strong>incompatible scales</strong>.</li>
+            <li><strong class="fde">FDE Framing:</strong> RRF (<code>sum(1 / (k + rank))</code>) is rank-based and calibration-free—chunks that appear near the top of <em>both</em> vector and keyword lists get boosted cleanly without tuning arbitrary score weights.</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="qa-item">
+        <div class="qa-top">
+          <p class="question">Q3. Bi-Encoder vs. Cross-Encoder Reranker: Why can't we run a cross-encoder over all 100k chunks directly, and how does it improve precision on the top ~20 candidates?</p>
+          <span class="badge badge-score-high">4.0 / 5</span>
+        </div>
+        <div class="label">Your Answer</div>
+        <div class="answer-box">Bi encoder is only applied to the documents where as cross encoder is applied to doc and question together for ranking documents. Cross encoder improves the precision but it takes more memory as both documents and question are used together to score rather at the end as in bi encoder where you wait vector from doc and vectors from question and then use similarity algorithm.</div>
+        <div class="label">Interviewer Notes</div>
+        <div class="notes">
+          <ul>
+            <li><strong class="good">Strengths:</strong> Strongest answer of the session—nailed the core difference: cross-encoder encodes <code>(query, chunk)</code> <strong>jointly</strong> for rich cross-attention (higher precision), while bi-encoder compares separate vectors at the end.</li>
+            <li><strong class="fix">Minor Refinement:</strong> Bi-encoders encode <strong>both</strong> documents (pre-computed offline at ingest) and the query (1 pass at query time). The real bottleneck of running a cross-encoder over 100k chunks is <strong>compute/latency</strong> (100,000 live neural forward passes per query), not just memory.</li>
+            <li><strong class="fde">FDE Framing:</strong> Production RAG uses a <strong>two-stage funnel</strong>: fast bi-encoder + FTS retrieves top ~20 candidates in milliseconds → cross-encoder reranks those ~20 down to top ~5 for high precision within a tight latency budget.</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="qa-item">
+        <div class="qa-top">
+          <p class="question">Q4. Pre-Filtering vs. Post-Filtering: What goes wrong if you run global top-20 vector search first and filter tenant_id or equipment_id afterward?</p>
+          <span class="badge badge-score-low">2.0 / 5</span>
+        </div>
+        <div class="label">Your Answer</div>
+        <div class="answer-box">I believe its the latency, more tokens are used and your results are not narrowed.</div>
+        <div class="label">Interviewer Notes</div>
+        <div class="notes">
+          <ul>
+            <li><strong class="good">Strengths:</strong> Good instinct that failing to narrow early wastes work.</li>
+            <li><strong class="fix">Must-Fix Gaps (Two Critical Production Bugs):</strong> (1) <strong>Recall collapse / empty results:</strong> if all 20 global hits belong to other tenants or equipment, post-filtering drops them all and returns <strong>0 chunks</strong> even when the right chunk sat at rank #21. (2) <strong>Security boundary:</strong> post-filtering loads another tenant's rows into app memory before discarding them.</li>
+            <li><strong class="fde">FDE Framing:</strong> Always <strong>pre-filter in SQL</strong> (<code>WHERE tenant_id = :tid</code>) before top-k ranking, backed by composite/filtered indexes.</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="qa-item">
+        <div class="qa-top">
+          <p class="question">Q5. Query Rewriting: Give one scenario where rewriting a user's query helps retrieval, and one risk/failure mode.</p>
+          <span class="badge badge-score-low">1.5 / 5</span>
+        </div>
+        <div class="label">Your Answer</div>
+        <div class="answer-box">Query helps in narrowing down the results, it also helps in guardrails as you are not pulling some other tenant results. Latency can be reduced and proper indexing can speed the retrieval. If not done then docs are broad but you might get more accurate results.</div>
+        <div class="label">Interviewer Notes</div>
+        <div class="notes">
+          <ul>
+            <li><strong class="fix">Must-Fix Gap:</strong> Confused <strong>query rewriting</strong> with <strong>metadata filtering / SQL indexing</strong>. Tenant guardrails are enforced by SQL <code>WHERE tenant_id</code>, never by query rewriting, and rewriting actually <em>adds</em> latency (an extra LLM call).</li>
+            <li><strong class="fde">FDE Framing:</strong> <strong>Where it helps:</strong> resolving multi-turn follow-ups (<code>"What is its max temp?"</code> → <code>"What is the maximum hydraulic oil temperature for SH-101?"</code>) or cleaning noisy voice transcripts before search. <strong>Risk:</strong> extra latency + <strong>intent drift/hallucination</strong> (the rewriter alters an equipment ID or adds assumptions that hurt recall).</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="qa-item">
+        <div class="qa-top">
+          <p class="question">Q6. Parent-Child Chunking (Small-to-Big): What tension does it solve, and how does it work at retrieval time?</p>
+          <span class="badge badge-score-high">3.5 / 5</span>
+        </div>
+        <div class="label">Your Answer</div>
+        <div class="answer-box">small chunks are good for retrieval accuracy and results are focused solely on the question . Large chunks can produce output but can dilute the question with some irrelevant info.</div>
+        <div class="label">Interviewer Notes</div>
+        <div class="notes">
+          <ul>
+            <li><strong class="good">Strengths:</strong> Nailed the exact chunk-size tension: small chunks give focused embeddings for sharp retrieval, while large chunks provide context for generation but dilute search embeddings.</li>
+            <li><strong class="fde">Complete the Mechanism:</strong> Index &amp; search <strong>small child chunks</strong> (e.g., 100–200 tokens) for high-precision matching, then at retrieval time fetch the linked <strong>larger parent chunk / section</strong> (e.g., 500–800 tokens) to pass to the LLM so generation gets full surrounding context!</li>
+          </ul>
+        </div>
+      </article>
+    </section>
   </div>
 </body>
 </html>

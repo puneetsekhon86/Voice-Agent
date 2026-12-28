@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -58,6 +59,14 @@ class RagQueryRequest(BaseModel):
         default=None,
         description="Optional equipment filter scoped within the authenticated tenant",
     )
+    mode: Literal["vector", "hybrid", "hybrid_rerank"] = Field(
+        default="vector",
+        description="Retrieval strategy: vector-only, hybrid (vector + FTS + RRF), or hybrid + rerank",
+    )
+    reranker: Literal["gemini", "local"] = Field(
+        default="gemini",
+        description="Reranker backend when mode='hybrid_rerank' ('gemini' or 'local' CrossEncoder)",
+    )
 
 
 class RetrievedChunk(BaseModel):
@@ -69,22 +78,36 @@ class RetrievedChunk(BaseModel):
     language: str
     equipment_id: str | None = None
     content: str
-    cosine_distance: float = Field(
-        ...,
+    cosine_distance: float | None = Field(
+        default=None,
         ge=0,
         le=2,
         description="Between 0 and 2 (0 = identical, 1 = unrelated, 2 = opposite)",
     )
-    cosine_similarity: float = Field(
-        ...,
+    cosine_similarity: float | None = Field(
+        default=None,
         ge=-1,
         le=1,
         description="Between -1 and 1 (1 = identical, 0 = unrelated, -1 = opposite)",
     )
-    euclidean_distance: float = Field(
-        ...,
+    euclidean_distance: float | None = Field(
+        default=None,
         ge=0,
         description="L2 / Euclidean straight-line distance (0 = identical; smaller = closer)",
+    )
+    fts_score: float | None = Field(
+        default=None,
+        ge=0,
+        description="PostgreSQL full-text search ts_rank_cd score (higher = better) similar family to BM25",
+    )
+    rrf_score: float | None = Field(
+        default=None,
+        ge=0,
+        description="Reciprocal Rank Fusion combined score (higher = better)",
+    )
+    rerank_score: float | None = Field(
+        default=None,
+        description="Cross-encoder reranker relevance score (higher = better)",
     )
 
 
@@ -109,15 +132,4 @@ class RagLLMResponse(BaseModel):
     citations: list[Citation] = Field(default_factory=list)
     retrieved_chunks: list[RetrievedChunk] = Field(default_factory=list)
     latency_ms: float = 0.0
-    # cosine_similarity: float = Field(
-    #     ...,
-    #     ge=-1,
-    #     le=1,
-    #     description="Between -1 and 1 (1 = identical, 0 = unrelated, -1 = opposite)",
-    # )
-    # euclid_distance: float = Field(
-    #     ...,
-    #     ge=0,
-    #     description="L2 / Euclidean straight-line distance (0 = identical; smaller = closer)",
-    # )
     usage: TokenUsage | None = None

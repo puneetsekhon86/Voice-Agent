@@ -21,6 +21,7 @@ from app.rag.service import (
     ingest_document,
     list_documents,
     query_chunks,
+    query_chunks_hybrid,
     register_document,
 )
 
@@ -132,7 +133,22 @@ def rag_query(
     3. Return `RagQueryResponse(tenant_id=tenant_id, query=payload.query, results=results)`.
     """
     try:
-        results = query_chunks(db, tenant_id, **payload.model_dump())
+        if payload.mode == "hybrid":
+            results = query_chunks_hybrid(
+                db,
+                tenant_id,
+                payload.query,
+                top_k=payload.top_k,
+                equipment_id=payload.equipment_id,
+            )
+        else:
+            results = query_chunks(
+                db,
+                tenant_id,
+                payload.query,
+                top_k=payload.top_k,
+                equipment_id=payload.equipment_id,
+            )
         return RagQueryResponse(tenant_id=tenant_id, query=payload.query, results=results)
     except ValueError:
         raise HTTPException(status_code=422, detail="Invalid query")
@@ -169,6 +185,7 @@ def rag_answer(
             adapter,
             top_k=payload.top_k,
             equipment_id=payload.equipment_id,
+            mode=payload.mode
         )
         print(res.model_dump())
         return res

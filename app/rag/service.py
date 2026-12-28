@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from uuid import uuid4
 
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.llm.gemini_adapter import GeminiAdapter
@@ -18,6 +19,8 @@ from app.persistence.models import Chunk, Document, EMBEDDING_DIMENSIONS
 from app.rag.chunker import chunk_page
 from app.rag.embeddings import embed_chunks, embed_query
 from app.rag.extract import fetch_sitemap_urls, load_page, load_pages
+from app.rag.hybrid import reciprocal_rank_fusion
+from app.rag.reranker import rerank_chunks
 
 
 class DocumentNotFoundError(Exception):
@@ -240,6 +243,128 @@ def query_chunks(
     return results
 
 
+def query_chunks_fts(
+    db: Session,
+    tenant_id: str,
+    query: str,
+    *,
+    top_k: int = 20,
+    equipment_id: str | None = None,
+) -> list[RetrievedChunk]:
+    """Run PostgreSQL Full-Text Search strictly pre-filtered by `tenant_id`.
+
+    TODO:
+    1. Strip `query`; if empty, raise `ValueError("Query must not be empty")`.
+    2. Build Postgres FTS expressions using `sqlalchemy.func`:
+       - `ts_vector = func.to_tsvector("english", Chunk.content)`
+       - `ts_query = func.websearch_to_tsquery("english", clean_query)`
+       - `rank = func.ts_rank_cd(ts_vector, ts_query)`
+    3. Build query selecting `(Chunk, rank)`:
+       - Strict tenant pre-filter: `.filter(Chunk.tenant_id == tenant_id)`
+       - Full-text match filter: `.filter(ts_vector.op("@@")(ts_query))`
+       - Optional equipment filter: if `equipment_id`, `.filter(Chunk.equipment_id == equipment_id)`
+       - Order by `rank.desc()` and `.limit(top_k)`.
+    4. Convert each `(chunk, fts_rank)` row into `RetrievedChunk(..., fts_score=round(float(fts_rank), 6))`.
+    5. Return the list of `RetrievedChunk`.
+    """
+    # 1. Strip query; raise error if empty
+    clean_query = query.strip()
+    if not clean_query:
+        raise ValueError("Query must not be empty")
+
+    # 2. Define FTS expressions
+    ts_vector = func.to_tsvector("english", Chunk.content)
+    ts_query = func.websearch_to_tsquery("english", clean_query)
+    rank = func.ts_rank_cd(ts_vector, ts_query)
+
+    # 3. Build the query with filters
+    stmt = db.query(Chunk, rank).filter(Chunk.tenant_id == tenant_id)
+    if equipment_id:
+        stmt = stmt.filter(Chunk.equipment_id == equipment_id)
+    stmt = stmt.filter(ts_vector.op("@@")(ts_query))
+    stmt = stmt.order_by(rank.desc()).limit(top_k)
+
+    # 4. Execute and convert to RetrievedChunk
+    rows = stmt.all()
+    results: list[RetrievedChunk] = []
+    for chunk, fts_rank in rows:
+        results.append(
+            RetrievedChunk(
+                chunk_id=chunk.id,
+                document_id=chunk.document_id,
+                chunk_index=chunk.chunk_index,
+                source_url=chunk.source_url,
+                section=chunk.section,
+                language=chunk.language,
+                equipment_id=chunk.equipment_id,
+                content=chunk.content,
+                fts_score=round(float(fts_rank), 6),
+            )
+        )
+    return results
+
+
+def query_chunks_hybrid(
+    db: Session,
+    tenant_id: str,
+    query: str,
+    *,
+    top_k: int = 5,
+    candidate_k: int = 20,
+    equipment_id: str | None = None,
+    rrf_k: int = 60,
+) -> list[RetrievedChunk]:
+    """Run vector search + PostgreSQL FTS and fuse candidates with RRF.
+
+    TODO:
+    1. Fetch up to `candidate_k` vector hits via `query_chunks(db, tenant_id, query, top_k=candidate_k, equipment_id=equipment_id)`.
+    2. Fetch up to `candidate_k` keyword hits via `query_chunks_fts(db, tenant_id, query, top_k=candidate_k, equipment_id=equipment_id)`.
+    3. Fuse them via `reciprocal_rank_fusion([vector_hits, fts_hits], k=rrf_k, top_k=top_k)`.
+    4. Return the fused list.
+    """
+    vector_hits = query_chunks(
+        db,
+        tenant_id=tenant_id,
+        query=query,
+        top_k=candidate_k,
+        equipment_id=equipment_id,
+    )
+    fts_hits = query_chunks_fts(
+        db,
+        tenant_id=tenant_id,
+        query=query,
+        top_k=candidate_k,
+        equipment_id=equipment_id,
+    )
+    return reciprocal_rank_fusion(
+        [vector_hits, fts_hits],
+        k=rrf_k,
+        top_k=top_k,
+    )
+
+
+def query_chunks_hybrid_rerank(
+    db: Session,
+    tenant_id: str,
+    query: str,
+    *,
+    top_k: int = 5,
+    candidate_k: int = 20,
+    equipment_id: str | None = None,
+    rrf_k: int = 60,
+    reranker: str = "gemini",
+) -> list[RetrievedChunk]:
+    """Two-stage retrieval: hybrid (Vector + FTS + RRF) top `candidate_k` -> rerank top `top_k`.
+
+    TODO:
+    1. Fetch up to `candidate_k` fused candidates via:
+       `candidates = query_chunks_hybrid(db, tenant_id, query, top_k=candidate_k, candidate_k=candidate_k, equipment_id=equipment_id, rrf_k=rrf_k)`
+    2. Rerank those candidates down to `top_k`:
+       `return rerank_chunks(query, candidates, top_k=top_k, backend=reranker)`
+    """
+    raise NotImplementedError("Implement query_chunks_hybrid_rerank")
+
+
 DEFAULT_MIN_SIMILARITY = 0.45
 ABSTENTION_MESSAGE = (
     "I do not have enough grounded evidence in the indexed documents to answer that question."
@@ -324,6 +449,7 @@ def answer_query(
     *,
     top_k: int = 5,
     equipment_id: str | None = None,
+    mode: str = "vector",
     min_similarity: float = DEFAULT_MIN_SIMILARITY,
 ) -> RagLLMResponse:
     """Retrieve tenant-scoped chunks, generate a grounded Gemini answer, and verify citations.
@@ -346,8 +472,20 @@ def answer_query(
     """
 
     request_id = str(uuid4())
-    chunks=query_chunks(db, tenant_id, query, top_k=top_k, equipment_id=equipment_id)
-    filtered_chunks = [c for c in chunks if c.cosine_similarity >= min_similarity]
+    chunks = []
+    if mode == 'vector':
+        chunks=query_chunks(db, tenant_id, query, top_k=top_k, equipment_id=equipment_id)
+    elif mode == 'fts':
+        chunks=query_chunks_fts(db, tenant_id, query, top_k=top_k, equipment_id=equipment_id)
+    elif mode == 'hybrid':
+        chunks=query_chunks_hybrid(db, tenant_id, query, top_k=top_k, equipment_id=equipment_id)
+    else:
+        raise ValueError(f"Unknown mode: {mode}")
+    filtered_chunks = [
+        c for c in chunks
+        if (c.cosine_similarity is not None and c.cosine_similarity >= min_similarity)
+        or (c.fts_score is not None and c.fts_score > 0)
+    ]
     if not filtered_chunks:
         return RagLLMResponse(request_id=request_id, tenant_id=tenant_id, query=query, answer=ABSTENTION_MESSAGE, abstained=True, citations=[], retrieved_chunks=chunks, latency_ms=0.0, usage=None)
 

@@ -18,7 +18,7 @@
 
 ## 3. Day 3 — Advanced Retrieval
 
-- [ ] 3.1 Complete Day 3 FDE interview grilling (keyword vs. semantic search, BM25/PostgreSQL FTS, Reciprocal Rank Fusion, cross-encoder reranking, metadata filters, query rewriting, parent-child chunks) and log the session in `interviews.html`.
+- [x] 3.1 Complete Day 3 FDE interview grilling (keyword vs. semantic search, BM25/PostgreSQL FTS, Reciprocal Rank Fusion, cross-encoder reranking, metadata filters, query rewriting, parent-child chunks) and log the session in `interviews.html`.
 - [ ] 3.2 Add PostgreSQL full-text search alongside pgvector similarity search, combine candidates using Reciprocal Rank Fusion (RRF), apply tenant and equipment metadata filters, and integrate a cross-encoder reranker (plus optional query rewriting) in `app/rag/`; verify unit tests cover RRF scoring and metadata filtering.
 - [ ] 3.3 Build a 15+ question retrieval benchmark (exact equipment IDs like `SH-101`, paraphrases, similar equipment) and measure `recall@k`, `MRR`, and latency across vector-only, hybrid, and hybrid+rerank; record the comparison table and justified default configuration in `docs/decisions.md` and verify the benchmark script runs reproducibly.
 
