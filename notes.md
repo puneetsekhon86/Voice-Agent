@@ -57,3 +57,9 @@ curl -s -X POST http://localhost:8081/rag/answer \
   -H "Content-Type: application/json" \
   -H "X-Tenant-ID: micromine" \
   -d '{"query": "What mining solutions does Micromine offer?", "top_k": 5}'
+
+
+  curl -s -X POST http://127.0.0.1:8081/rag/answer \
+  -H "Content-Type: application/json" \
+  -H "X-Tenant-ID: micromine" \
+  -d '{"query": "What mining solutions does Micromine offer?", "top_k": 5,"mode":"hybrid"}' | jq '{answer, abstained, latency_ms, usage, citations, retrieved_count: (.retrieved_chunks | length)}'

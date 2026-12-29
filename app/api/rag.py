@@ -22,7 +22,8 @@ from app.rag.service import (
     list_documents,
     query_chunks,
     query_chunks_hybrid,
-    register_document,
+    query_chunks_hybrid_rerank,
+    register_document,  
 )
 
 router = APIRouter(tags=["rag"])
@@ -141,6 +142,17 @@ def rag_query(
                 top_k=payload.top_k,
                 equipment_id=payload.equipment_id,
             )
+        elif payload.mode == "hybrid_rerank":
+            # Two-stage retrieval: combine Vector + FTS via RRF, then rerank top candidates
+# jointly against the query using the selected reranker (Gemini or local Cross-Encoder).
+            results = query_chunks_hybrid_rerank(
+                db,
+                tenant_id,
+                payload.query,
+                top_k=payload.top_k,
+                equipment_id=payload.equipment_id,
+                reranker=payload.reranker,
+            )
         else:
             results = query_chunks(
                 db,
@@ -185,7 +197,8 @@ def rag_answer(
             adapter,
             top_k=payload.top_k,
             equipment_id=payload.equipment_id,
-            mode=payload.mode
+            mode=payload.mode,
+            reranker=payload.reranker,
         )
         print(res.model_dump())
         return res

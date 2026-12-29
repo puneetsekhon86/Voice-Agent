@@ -362,7 +362,8 @@ def query_chunks_hybrid_rerank(
     2. Rerank those candidates down to `top_k`:
        `return rerank_chunks(query, candidates, top_k=top_k, backend=reranker)`
     """
-    raise NotImplementedError("Implement query_chunks_hybrid_rerank")
+    candidates = query_chunks_hybrid(db, tenant_id, query, top_k=candidate_k, equipment_id=equipment_id)
+    return rerank_chunks(query, candidates, top_k=top_k, backend=reranker)
 
 
 DEFAULT_MIN_SIMILARITY = 0.45
@@ -451,6 +452,7 @@ def answer_query(
     equipment_id: str | None = None,
     mode: str = "vector",
     min_similarity: float = DEFAULT_MIN_SIMILARITY,
+    reranker: str = "gemini",
 ) -> RagLLMResponse:
     """Retrieve tenant-scoped chunks, generate a grounded Gemini answer, and verify citations.
 
@@ -479,13 +481,19 @@ def answer_query(
         chunks=query_chunks_fts(db, tenant_id, query, top_k=top_k, equipment_id=equipment_id)
     elif mode == 'hybrid':
         chunks=query_chunks_hybrid(db, tenant_id, query, top_k=top_k, equipment_id=equipment_id)
+    elif mode == 'hybrid_rerank':
+        chunks=query_chunks_hybrid_rerank(db, tenant_id, query, top_k=top_k, equipment_id=equipment_id, reranker=reranker)
     else:
         raise ValueError(f"Unknown mode: {mode}")
-    filtered_chunks = [
-        c for c in chunks
-        if (c.cosine_similarity is not None and c.cosine_similarity >= min_similarity)
-        or (c.fts_score is not None and c.fts_score > 0)
-    ]
+    
+    if mode == 'hybrid_rerank':
+        filtered_chunks=[c for c in chunks if c.rerank_score is not None and c.rerank_score>= 4.0]
+    else:
+        filtered_chunks = [
+            c for c in chunks
+            if (c.cosine_similarity is not None and c.cosine_similarity >= min_similarity)
+            or (c.fts_score is not None and c.fts_score > 0)
+        ]
     if not filtered_chunks:
         return RagLLMResponse(request_id=request_id, tenant_id=tenant_id, query=query, answer=ABSTENTION_MESSAGE, abstained=True, citations=[], retrieved_chunks=chunks, latency_ms=0.0, usage=None)
 
@@ -510,6 +518,7 @@ def answer_query(
         retrieved_chunks=filtered_chunks,
         latency_ms=latency_ms,
         usage=usage
+        
     )
 
     # raise NotImplementedError("Implement answer_query")

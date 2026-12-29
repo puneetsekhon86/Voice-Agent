@@ -66,8 +66,50 @@ def rerank_with_gemini(
     6. Copy each chunk with `rerank_score = round(score_by_id.get(c.chunk_id, 0.0), 4)`,
        sort descending by `rerank_score`, and return `[:top_k]`.
     """
-    raise NotImplementedError("Implement rerank_with_gemini")
 
+    if not chunks:
+        return []
+    block = ""
+    for c in chunks:
+        block += f"""<chunk id="{c.chunk_id}" section="{c.section or 'Overview'}">\n{c.content}\n</chunk>"""
+
+    prompt_Query_block = f"Query: {query}\n\n{block}"
+    print(prompt_Query_block)
+    try:
+        adapter = GeminiAdapter()
+        response =adapter.client.models.generate_content(
+            model=settings.GEMINI_MODEL,
+            contents=prompt_Query_block,
+            config=types.GenerateContentConfig(
+                system_instruction=RERANK_SYSTEM_INSTRUCTION,
+                temperature=0.0,
+                thinking_config=types.ThinkingConfig(thinking_level="minimal"),
+                response_mime_type="application/json",
+                response_schema=RerankOutput,
+            ),
+        )
+
+        # {score, chunk_id}
+        parsed = RerankOutput.model_validate_json(response.text)
+
+        # Using set for O(1) lookup 
+        valid_chunk_ids = {item.chunk_id for item in chunks} 
+        #  Will create a score from response
+        response_score_ids = {pitem.chunk_id: pitem.score for pitem in parsed.scores}
+        
+        # Update score for each chunk and will also make sure it only takes input chunks id and not the hallucinated ones
+        chunks_with_scores = [c.model_copy(update={"rerank_score": round(response_score_ids.get(c.chunk_id, 0.0), 4)}) for c in chunks]
+        # Sort and return top_k chunks
+        return sorted(chunks_with_scores, key=lambda x: x.rerank_score, reverse=True)[:top_k]
+
+    except (TimeoutError, httpx.TimeoutException) as exc:
+        code = getattr(exc, "code", None)
+        msg = getattr(exc, "message", None)
+        raise LLMTimeoutError(f"Gemini request timed out {exc} (code={code}, message={msg})") from exc
+    except Exception as exc:
+        code = getattr(exc, "code", None)
+        msg = getattr(exc, "message", None)
+        raise LLMProviderError(f"Gemini request failed: {type(exc).__name__} (code={code}, message={msg})")
 
 def rerank_with_local_cross_encoder(
     query: str,
