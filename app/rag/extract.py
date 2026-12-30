@@ -22,6 +22,7 @@ NON_ENGLISH_LOCALE_SEGMENTS = {
     "es", "pt", "ru", "zh", "fr", "de", "id", "ja", "ko", "ar", "tr", "vi",
     "pt-br", "zh-hans", "zh-hant", "es-es", "es-mx",
 }
+DEFAULT_EXCLUDE_PATTERNS = ("-old", "cookie")
 
 
 def normalize_url(url: str) -> str:
@@ -208,9 +209,14 @@ async def load_pages(
     language: str = INGEST_LANGUAGE,
     timeout_ms: int = 30_000,
     force_reload: bool = False,
+    skip_errors: bool = True,
     memory: LoadedURLMemory = url_memory,
 ) -> list[ExtractedPage]:
-    """Load multiple URLs reusing a single Chromium browser instance."""
+    """Load multiple URLs reusing a single Chromium browser instance.
+
+    When `skip_errors=True`, individual page timeouts/HTTP errors are logged and skipped
+    instead of aborting the entire batch.
+    """
     results: list[ExtractedPage] = []
     urls_to_fetch: list[str] = []
 
@@ -233,10 +239,15 @@ async def load_pages(
                 extra_http_headers={"Accept-Language": f"{language},en;q=0.9"},
             )
             for url in urls_to_fetch:
-                extracted = await _render_in_context(
-                    context, url, timeout_ms=timeout_ms, memory=memory
-                )
-                results.append(extracted)
+                try:
+                    extracted = await _render_in_context(
+                        context, url, timeout_ms=timeout_ms, memory=memory
+                    )
+                    results.append(extracted)
+                except Exception as exc:
+                    if not skip_errors:
+                        raise
+                    print(f"[warn] Skipping failed URL {url}: {exc}")
         finally:
             await browser.close()
 
@@ -258,7 +269,8 @@ def fetch_sitemap_urls(
     sitemap_url: str,
     *,
     language: str = INGEST_LANGUAGE,
-    max_urls: int = 10,
+    max_urls: int | None = 25,
+    exclude_patterns: tuple[str, ...] = DEFAULT_EXCLUDE_PATTERNS,
     timeout_s: float = 20.0,
 ) -> list[str]:
     """Fetch and parse `<loc>` page URLs from an XML sitemap, filtered by language.
@@ -266,11 +278,12 @@ def fetch_sitemap_urls(
     Steps:
     1. Download the XML sitemap with `httpx.get(...)` (following redirects).
     2. Parse all `<loc>` elements using stdlib `xml.etree.ElementTree`.
-    3. Filter by target `language` path segment, deduplicate via `normalize_url`,
-       and cap at `max_urls`.
+    3. Filter by target `language` path segment, skip URLs matching `exclude_patterns`
+       (default: `("-old", "cookie")`), deduplicate via `normalize_url`,
+       and cap at `max_urls` (or return all when `max_urls=None`).
     """
-    if max_urls < 1:
-        raise ValueError("max_urls must be at least 1")
+    if max_urls is not None and max_urls < 1:
+        raise ValueError("max_urls must be at least 1 or None")
 
     response = httpx.get(
         sitemap_url,
@@ -295,11 +308,14 @@ def fetch_sitemap_urls(
             continue
         if not _matches_language_path(candidate, language):
             continue
+        lowered_path = urlparse(candidate).path.lower()
+        if any(pat in lowered_path for pat in exclude_patterns):
+            continue
         if candidate in seen:
             continue
         seen.add(candidate)
         urls.append(candidate)
-        if len(urls) >= max_urls:
+        if max_urls is not None and len(urls) >= max_urls:
             break
 
     return urls

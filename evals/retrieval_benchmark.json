@@ -1,0 +1,130 @@
+[
+  {
+    "id": "q01",
+    "category": "exact_keyword",
+    "tenant_id": "micromine",
+    "query": "What is the MA1300 Spatial Conformetrics course?",
+    "expected_url_contains": "/alastri-training-spatial-conformetrics",
+    "expected_terms": ["MA1300", "Spatial Conformetrics"]
+  },
+  {
+    "id": "q02",
+    "category": "exact_keyword",
+    "tenant_id": "micromine",
+    "query": "Who is Andrew Birch and what did he discuss at the Micromine APAC Conference?",
+    "expected_url_contains": "/apac-conference-2025",
+    "expected_terms": ["Andrew Birch"]
+  },
+  {
+    "id": "q03",
+    "category": "exact_keyword",
+    "tenant_id": "micromine",
+    "query": "Who is Ambroise Nanquette at Micromine?",
+    "expected_url_contains": "/apac-conference-2025",
+    "expected_terms": ["Ambroise Nanquette"]
+  },
+  {
+    "id": "q04",
+    "category": "exact_keyword",
+    "tenant_id": "micromine",
+    "query": "What Windows version is required for Micromine Origin and Beyond?",
+    "expected_url_contains": "/micromine-system-requirements",
+    "expected_terms": ["Windows 10", "1809"]
+  },
+  {
+    "id": "q05",
+    "category": "exact_keyword",
+    "tenant_id": "micromine",
+    "query": "Who is Adyn Tuart and what is his role with Geobank?",
+    "expected_url_contains": "/five-ways-to-improve-geological-sample-management",
+    "expected_terms": ["Adyn Tuart", "Geobank"]
+  },
+  {
+    "id": "q06",
+    "category": "exact_keyword",
+    "tenant_id": "micromine",
+    "query": "When and where was Micromine founded?",
+    "expected_url_contains": "/about-micromine",
+    "expected_terms": ["Western Australia", "1986"]
+  },
+  {
+    "id": "q07",
+    "category": "paraphrase",
+    "tenant_id": "micromine",
+    "query": "Can multiple employees share a pool of software seats through the cloud?",
+    "expected_url_contains": "/licensing",
+    "expected_terms": ["Floating Licence"]
+  },
+  {
+    "id": "q08",
+    "category": "paraphrase",
+    "tenant_id": "micromine",
+    "query": "Do I need a USB hardware key for an individual cloud software subscription?",
+    "expected_url_contains": "/licensing",
+    "expected_terms": ["Named User Licence", "dongle"]
+  },
+  {
+    "id": "q09",
+    "category": "paraphrase",
+    "tenant_id": "micromine",
+    "query": "How do mine supervisors replace printed Excel shift sheets with live digital task updates?",
+    "expected_url_contains": "/pitram-sic",
+    "expected_terms": ["Excel", "shift"]
+  },
+  {
+    "id": "q10",
+    "category": "paraphrase",
+    "tenant_id": "micromine",
+    "query": "Which tool is built for soft-rock mines that need fast haulage and scheduling plus reserving?",
+    "expected_url_contains": "/micromine-spry-meet-the-developer",
+    "expected_terms": ["Spry", "soft-rock"]
+  },
+  {
+    "id": "q11",
+    "category": "paraphrase",
+    "tenant_id": "micromine",
+    "query": "Why might a standard office laptop struggle with 3D graphics in Micromine?",
+    "expected_url_contains": "/micromine-system-requirements",
+    "expected_terms": ["2D graphics"]
+  },
+  {
+    "id": "q12",
+    "category": "confusable_similar",
+    "tenant_id": "micromine",
+    "query": "What is the difference between the Resource Modelling course and the third-day Geostatistics extension?",
+    "expected_url_contains": "/micromine-training-geostatistics-kriging",
+    "expected_terms": ["third day", "Resource Modelling"]
+  },
+  {
+    "id": "q13",
+    "category": "confusable_similar",
+    "tenant_id": "micromine",
+    "query": "Which Micromine Origin training teaches weighted mean, variance, standard deviation, and coefficient of variation?",
+    "expected_url_contains": "/micromine-training-block-modelling",
+    "expected_terms": ["coefficient of variation"]
+  },
+  {
+    "id": "q14",
+    "category": "confusable_similar",
+    "tenant_id": "micromine",
+    "query": "Which Micromine Origin training covers constructing an experimental semi-variogram and lag interval?",
+    "expected_url_contains": "/micromine-training-geostatistics-kriging",
+    "expected_terms": ["semi-variogram", "lag interval"]
+  },
+  {
+    "id": "q15",
+    "category": "confusable_similar",
+    "tenant_id": "micromine",
+    "query": "How did Micromine Pitram help Cayeli Bakir Isletmeleri improve operations?",
+    "expected_url_contains": "micromine.com",
+    "expected_terms": ["Pitram", "doubled"]
+  },
+  {
+    "id": "q16",
+    "category": "confusable_similar",
+    "tenant_id": "micromine",
+    "query": "How does Micromine Pitram act as a holistic mine control and fleet management solution?",
+    "expected_url_contains": "/pitram",
+    "expected_terms": ["FMS", "fleet management"]
+  }
+]

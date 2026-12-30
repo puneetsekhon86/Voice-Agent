@@ -76,7 +76,7 @@ async def ingest_document(
     tenant_id: str,
     document_id: str,
     *,
-    max_sitemap_urls: int = 10,
+    max_sitemap_urls: int | None = 300,
 ) -> IngestResponse:
     """Fetch, chunk, embed, and idempotently persist chunks for a tenant's document.
 

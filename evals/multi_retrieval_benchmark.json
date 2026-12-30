@@ -1,0 +1,170 @@
+[
+  {
+    "id": "m01",
+    "category": "multi_doc_comparison",
+    "tenant_id": "micromine",
+    "query": "Compare Micromine Pitram fleet management with Micromine Pitram Short Interval Control (SIC).",
+    "expected_targets": [
+      {
+        "expected_url_contains": "/pitram/",
+        "expected_terms": ["fleet management"]
+      },
+      {
+        "expected_url_contains": "/pitram-sic",
+        "expected_terms": ["Short Interval Control"]
+      }
+    ]
+  },
+  {
+    "id": "m02",
+    "category": "multi_doc_comparison",
+    "tenant_id": "micromine",
+    "query": "How do the Micromine Origin Block Modelling course and the Geostatistics & Kriging course differ?",
+    "expected_targets": [
+      {
+        "expected_url_contains": "/micromine-training-block-modelling",
+        "expected_terms": ["Block Modelling"]
+      },
+      {
+        "expected_url_contains": "/micromine-training-geostatistics-kriging",
+        "expected_terms": ["Geostatistics", "Kriging"]
+      }
+    ]
+  },
+  {
+    "id": "m03",
+    "category": "multi_doc_synthesis",
+    "tenant_id": "micromine",
+    "query": "What Windows operating system and licensing options are needed to deploy Micromine Origin across a team?",
+    "expected_targets": [
+      {
+        "expected_url_contains": "/micromine-system-requirements",
+        "expected_terms": ["Windows 10"]
+      },
+      {
+        "expected_url_contains": "/licensing",
+        "expected_terms": ["Floating Licence"]
+      }
+    ]
+  },
+  {
+    "id": "m04",
+    "category": "multi_doc_comparison",
+    "tenant_id": "micromine",
+    "query": "Compare Micromine Pitram for mine control and Micromine Spry for soft-rock scheduling and reserving.",
+    "expected_targets": [
+      {
+        "expected_url_contains": "/pitram/",
+        "expected_terms": ["Pitram", "mine control"]
+      },
+      {
+        "expected_url_contains": "/micromine-spry-meet-the-developer",
+        "expected_terms": ["Spry", "reserving"]
+      }
+    ]
+  },
+  {
+    "id": "m05",
+    "category": "multi_doc_synthesis",
+    "tenant_id": "micromine",
+    "query": "Who founded Micromine in Western Australia, and who spoke as CEO at the APAC User Conference?",
+    "expected_targets": [
+      {
+        "expected_url_contains": "/about-micromine",
+        "expected_terms": ["Western Australia", "1986"]
+      },
+      {
+        "expected_url_contains": "/apac-conference-2025",
+        "expected_terms": ["Andrew Birch"]
+      }
+    ]
+  },
+  {
+    "id": "m06",
+    "category": "multi_doc_comparison",
+    "tenant_id": "micromine",
+    "query": "What Alastri training courses cover Spatial Conformetrics versus inbuilt scripting?",
+    "expected_targets": [
+      {
+        "expected_url_contains": "/alastri-training-spatial-conformetrics",
+        "expected_terms": ["Spatial Conformetrics"]
+      },
+      {
+        "expected_url_contains": "/alastri-training-inbuilt-scripting",
+        "expected_terms": ["scripting"]
+      }
+    ]
+  },
+  {
+    "id": "m07",
+    "category": "multi_doc_synthesis",
+    "tenant_id": "micromine",
+    "query": "How does Micromine support geological sample QAQC with Geobank and 3D geostatistical modelling in Origin?",
+    "expected_targets": [
+      {
+        "expected_url_contains": "/five-ways-to-improve-geological-sample-management",
+        "expected_terms": ["QAQC", "Geobank"]
+      },
+      {
+        "expected_url_contains": "/micromine-training-geostatistics-kriging",
+        "expected_terms": ["semi-variogram"]
+      }
+    ]
+  },
+  {
+    "id": "m08",
+    "category": "multi_doc_synthesis",
+    "tenant_id": "micromine",
+    "query": "Explain how Pitram SIC replaces paper shift plans and how Pitram improved operations at Cayeli Bakir Isletmeleri.",
+    "expected_targets": [
+      {
+        "expected_url_contains": "/pitram-sic",
+        "expected_terms": ["Excel", "shift"]
+      },
+      {
+        "expected_url_contains": "micromine.com",
+        "expected_terms": ["Pitram", "doubled"]
+      }
+    ]
+  },
+  {
+    "id": "m09",
+    "category": "multi_doc_synthesis",
+    "tenant_id": "micromine",
+    "query": "What graphics hardware is recommended for Micromine Origin, how do Named User cloud licences work, and when was Micromine founded?",
+    "expected_targets": [
+      {
+        "expected_url_contains": "/micromine-system-requirements",
+        "expected_terms": ["2D graphics"]
+      },
+      {
+        "expected_url_contains": "/licensing",
+        "expected_terms": ["Named User Licence"]
+      },
+      {
+        "expected_url_contains": "/about-micromine",
+        "expected_terms": ["1986"]
+      }
+    ]
+  },
+  {
+    "id": "m10",
+    "category": "multi_doc_comparison",
+    "tenant_id": "micromine",
+    "query": "Compare Micromine Pitram, Micromine Spry, and Micromine licensing options for a multi-department mining company.",
+    "expected_targets": [
+      {
+        "expected_url_contains": "/pitram/",
+        "expected_terms": ["Pitram"]
+      },
+      {
+        "expected_url_contains": "/micromine-spry-meet-the-developer",
+        "expected_terms": ["Spry"]
+      },
+      {
+        "expected_url_contains": "/licensing",
+        "expected_terms": ["Floating Licence"]
+      }
+    ]
+  }
+]

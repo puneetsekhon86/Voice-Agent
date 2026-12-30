@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.llm.gemini_adapter import GeminiAdapter, LLMProviderError, LLMTimeoutError
@@ -86,6 +86,11 @@ def get_documents(
 @router.post("/documents/{document_id}/ingest", response_model=IngestResponse)
 async def trigger_ingest(
     document_id: str,
+    max_urls: int | None = Query(
+        default=300,
+        ge=1,
+        description="Max pages to ingest when source_url is a .xml sitemap",
+    ),
     tenant_id: str = Depends(get_tenant_id),
     db: Session = Depends(get_db),
 ) -> IngestResponse:
@@ -104,8 +109,10 @@ async def trigger_ingest(
        - `RuntimeError` (e.g. Playwright fetch error) -> `HTTPException(status_code=502, detail=...)`
     """
 
-    try :
-        res = await ingest_document(db, tenant_id, document_id )
+    try:
+        res = await ingest_document(
+            db, tenant_id, document_id, max_sitemap_urls=max_urls
+        )
         return res
     except DocumentNotFoundError:
         raise HTTPException(status_code=404, detail=f"Document not found {document_id}")
